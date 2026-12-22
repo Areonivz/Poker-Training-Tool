@@ -5,6 +5,7 @@ import requests
 import json
 from tkinter import messagebox
 from tkinter import ttk
+from openai import OpenAI
 
 
 class EvTool(tk.Frame):
@@ -47,6 +48,31 @@ class EvTool(tk.Frame):
             self.listBox["values"] = games_url
             self.listBox["state"] = "readonly"
             self.listBox.pack()
+
+            client = OpenAI(
+            base_url="http://127.0.0.1:10100/inference/v1", # Note: check `magnitude models show` if your build uses /inference/v1
+            api_key="not-needed"
+            )
+
+            models = client.models.list()
+            for m in models.data:
+                print("Available ID:", m.id)
+
+            # 2. Or dynamically grab the Liquid LFM3 ID
+            lfm_id = next(m.id for m in models.data if "lfm3" in m.id.lower())
+
+            try:
+                response = client.chat.completions.create(
+                model=lfm_id, # Replace with your loaded Magnitude model ID
+                messages=[
+                    {"role": "system", "content": "You are a helpful coding assistant."},
+                    {"role": "user", "content": "Write a Python function to check if a number is prime."}
+                ]
+                )
+            except:
+                messagebox.showinfo(message="Calling api failed")
+
+            print(response.choices[0].message.content)
 
         except :
             messagebox.showinfo(title="Error Finding User", message="Error finding user")
